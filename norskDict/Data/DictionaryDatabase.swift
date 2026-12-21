@@ -321,6 +321,27 @@ final class DictionaryDatabase: Sendable {
         }
     }
 
+    /// Resolves a word tapped inside an example sentence. Unlike `resolve(word:)` this also matches
+    /// inflected and variant forms (e.g. "fellesskapet"), preferring lemma matches, then the same
+    /// dictionary as the entry it was found on. Returns nil when the word isn't in the dictionary.
+    func resolveExampleWord(_ word: String, preferring dict: Dict) async throws -> ArticleSummary? {
+        guard let fold = foldedQueryVariants(word).first else { return nil }
+
+        return try await dbQueue.read { db in
+            let rows = try ArticleSummary.fetchAll(
+                db,
+                sql: """
+                SELECT a.rowid, a.dict, a.id, a.headword, a.hgno, a.pos, a.rank, a.gloss_en, a.gloss_zh
+                FROM form f JOIN article a ON a.rowid = f.article
+                WHERE f.fold = ?
+                ORDER BY (f.kind <> 'lemma'), a.rank
+                """,
+                arguments: [fold]
+            )
+            return rows.first { $0.dict == dict } ?? rows.first
+        }
+    }
+
     /// Looks up an article by its stable identity, for opening bookmarks/history entries
     /// after a rebuild (where `rowid` may have changed but `(dict, id)` has not).
     func article(dict: Dict, uibId: Int64) async throws -> ArticleSummary? {

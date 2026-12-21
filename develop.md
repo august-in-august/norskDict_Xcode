@@ -356,3 +356,35 @@ table's "Singular"/"Plural" header had a visible white gap in the grey band (sho
   background fix); the screenshot was likely taken before that fix reached the user's device.
   No further code change made for this one.
 - 22 unit tests pass; all three items verified together on a confirmed-fresh install.
+
+### 2026-12-21 — Long-press word lookup in examples and definitions
+- **New feature**: long-pressing any word in an example sentence or a sense definition on the
+  entry screen opens a floating card (home-screen-icon style) anchored above or below the word,
+  depending on available room. The card shows the matched entry (headword, POS, EN/中文 gloss;
+  "← word" when the pressed form is an inflection) plus up to 3 similar headwords. If the word
+  has no entry, the first row reads "word · No entry" and the similar headwords act as
+  suggestions. Tap a row to push that entry (swipe back returns to the original, scroll position
+  intact); tap outside the card to dismiss; a Cancel row appears only when there's room for it.
+- **How it's built**:
+  - `Entry/WordFlowText.swift` (new): splits text into one small `Text` per word inside a custom
+    left-aligned wrapping `Layout`; the speaker button flows inline as the last child. Words are
+    split once in `init`. Each word uses `onLongPressGesture` (deliberately *not* a
+    `DragGesture`, per the earlier scroll-stutter lesson) and reads its frame from a
+    `GeometryReader` proxy only when the press fires — no per-scroll geometry tracking.
+  - `Entry/WordLookupCard.swift` (new): `WordPopup` model + `WordPopupOverlay` (placement
+    logic, tap-away layer, card rows). `EntryView` publishes a named coordinate space
+    (`entryRoot`) so word frames and the overlay share one coordinate system.
+  - `DictionaryDatabase.resolveExampleWord`: like `resolve(word:)` but also matches
+    inflected/variant forms (lemma matches ranked first, then same-dict preference).
+    Similar headwords reuse `SimilarHeadwords.find` + `articles(rowids:)`; no DB work happens
+    until a long-press fires.
+  - `Strings.noEntry` added (EN "No entry" / ZH "无词条").
+- **Design notes**: row selection is tap-based, not "slide finger onto a row and release" —
+  that would need a drag that continues after the long-press, which risks the scroll conflict
+  again. Not done unless asked for. EN/中文 translation lines are intentionally not searchable.
+- **Not done yet**: fixed-expression (idiom) headings are still plain text — planned as a
+  separate step. Each word is its own VoiceOver element now (sentences read word by word).
+- **Verification**: builds clean; user tested on iPhone (incl. iPhone mini) with no visible
+  scroll stutter; iPad testing pending. If heavy entries ("ha", "gå", "ta") ever stutter, the
+  planned fallback is `LazyVStack` for the entry body, then a `UITextView` wrapper.
+- Version bumped to 1.6 (build 7).

@@ -8,6 +8,7 @@ struct EntryColumn: View {
     var showHeader: Bool
     var searchedForm: String?
     var onOpenCrossReference: (String) -> Void
+    var onLookupWord: (String, CGRect) -> Void = { _, _ in }
 
     @Environment(\.appTheme) private var theme
     @Environment(\.textScale) private var textScale
@@ -50,7 +51,7 @@ struct EntryColumn: View {
             }
 
             ForEach(entry.senses) { sense in
-                SenseRowView(sense: sense, onOpenCrossReference: onOpenCrossReference)
+                SenseRowView(sense: sense, onOpenCrossReference: onOpenCrossReference, onLookupWord: onLookupWord)
                     .padding(.vertical, 16)
                     .overlay(alignment: .bottom) { Rectangle().fill(theme.sep).frame(height: 0.5) }
             }
@@ -71,7 +72,8 @@ struct EntryColumn: View {
                                 SenseRowView(
                                     sense: sense,
                                     numberWidth: idiom.senses.count > 1 ? 24 : 0,
-                                    onOpenCrossReference: onOpenCrossReference
+                                    onOpenCrossReference: onOpenCrossReference,
+                                    onLookupWord: onLookupWord
                                 )
                             }
                         }

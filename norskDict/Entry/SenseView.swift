@@ -7,6 +7,8 @@ struct SenseRowView: View {
     var sense: SenseRow
     var numberWidth: CGFloat = 28
     var onOpenCrossReference: (String) -> Void
+    /// Called with a word long-pressed inside an example sentence, and that word's frame.
+    var onLookupWord: (String, CGRect) -> Void = { _, _ in }
 
     @Environment(\.appTheme) private var theme
     @Environment(\.textScale) private var textScale
@@ -22,9 +24,10 @@ struct SenseRowView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 if !sense.def.isEmpty {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(sense.def).font(.system(size: 17 * textScale)).foregroundStyle(theme.ink)
-                            .fixedSize(horizontal: false, vertical: true)  // wrap fully instead of truncating beside the button
+                    // Per-word long-press lookup; wraps fully, speaker button flows inline after the last word.
+                    WordFlowText(
+                        text: sense.def, fontSize: 17 * textScale, isItalic: false, onLongPressWord: onLookupWord
+                    ) {
                         speakButton(for: sense.def)
                     }
                 }
@@ -50,7 +53,7 @@ struct SenseRowView: View {
                 }
 
                 ForEach(sense.subsenses) { sub in
-                    SenseRowView(sense: sub, numberWidth: 34, onOpenCrossReference: onOpenCrossReference)
+                    SenseRowView(sense: sub, numberWidth: 34, onOpenCrossReference: onOpenCrossReference, onLookupWord: onLookupWord)
                         .padding(.top, 10)
                 }
             }
@@ -87,9 +90,10 @@ struct SenseRowView: View {
 
     private func exampleView(_ example: ExampleRow) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(example.text).italic().font(.system(size: 16 * textScale)).foregroundStyle(theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+            // Per-word long-press lookup; the speaker button flows inline after the last word.
+            WordFlowText(
+                text: example.text, fontSize: 16 * textScale, onLongPressWord: onLookupWord
+            ) {
                 speakButton(for: example.text)
             }
             if settings.showEnglish, !example.en.isEmpty {

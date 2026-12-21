@@ -17,6 +17,8 @@ struct Strings {
     var similar: String
     var similarSubtitle: String
     var noResults: String
+    /// Shown in the word-lookup popup when a long-pressed word isn't in the dictionary.
+    var noEntry: String
     var fixed: String
     var infl: String
     var machineTranslated: String
@@ -102,6 +104,7 @@ struct Strings {
                 tip: "Type any form of a word: “gikk” finds gå, “bøkene” finds bok, “augo” finds auge.",
                 similar: "Similar headwords", similarSubtitle: "Lignende oppslagsord",
                 noResults: "No matches. Check the spelling or try the base form.",
+                noEntry: "No entry",
                 fixed: "Fixed expressions", infl: "Inflection",
                 machineTranslated: "Machine-translated", report: "Report error",
                 reported: "Opening the GitHub issue — add a comment naming the word and the error.",
@@ -139,6 +142,7 @@ struct Strings {
                 tip: "可以输入任意词形：输入 gikk 可查到 gå，输入 bøkene 可查到 bok，输入 augo 可查到 auge。",
                 similar: "相近词条", similarSubtitle: "Lignende oppslagsord",
                 noResults: "没有找到结果。请检查拼写，或尝试输入原形。",
+                noEntry: "无词条",
                 fixed: "固定表达", infl: "词形变化", machineTranslated: "机器翻译", report: "报告错误",
                 reported: "正在打开 GitHub issue，请在评论中说明是哪个词、什么错误。", see: "参见", singular: "单数", plural: "复数",
                 indefinite: "不定态", definite: "限定态", infinitive: "不定式", present: "现在时", past: "过去时",

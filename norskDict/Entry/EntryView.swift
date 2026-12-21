@@ -24,6 +24,8 @@ struct EntryView: View {
     /// The entry awaiting a folder choice in `BookmarkFolderPicker`.
     @State private var pendingBookmarkEntry: Entry?
     @State private var availableWidth: CGFloat = 0
+    /// The floating lookup card for a long-pressed word, if one is showing.
+    @State private var wordPopup: WordPopup?
     /// Guards `recordHistory()` against duplicate entries: `.task(id: rowid)` reruns on every
     /// reappearance of this view (e.g. switching tabs away and back), not just when `rowid`
     /// actually changes, so without this a still-on-screen entry gets re-recorded each time.
@@ -81,6 +83,10 @@ struct EntryView: View {
                 }
             }
 
+            if let wordPopup {
+                WordPopupOverlay(popup: wordPopup, onSelect: openFromWordPopup, onDismiss: dismissWordPopup)
+            }
+
             if let toastMessage {
                 Text(toastMessage)
                     .font(.system(size: 14))
@@ -93,6 +99,7 @@ struct EntryView: View {
                     .transition(.opacity)
             }
         }
+        .coordinateSpace(.named(wordPopupCoordinateSpace))
         .navigationTitle(headEntry?.headword ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: Binding(
@@ -175,7 +182,8 @@ struct EntryView: View {
                     if let entry = model.entry(for: dict) {
                         EntryColumn(
                             entry: entry, showHeader: true, searchedForm: model.searchedForm,
-                            onOpenCrossReference: openCrossReference
+                            onOpenCrossReference: openCrossReference,
+                            onLookupWord: lookUpExampleWord
                         )
                         .padding(.horizontal, 28)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -199,7 +207,8 @@ struct EntryView: View {
         } else if let entry = model.entry(for: model.dictTab) {
             EntryColumn(
                 entry: entry, showHeader: false, searchedForm: model.searchedForm,
-                onOpenCrossReference: openCrossReference
+                onOpenCrossReference: openCrossReference,
+                onLookupWord: lookUpExampleWord
             )
             .padding(.horizontal, 20)
             .padding(.top, 18)
@@ -246,6 +255,41 @@ struct EntryView: View {
                 open(.entry(rowid: summary.rowid, searchedForm: nil))
             }
         }
+    }
+
+    /// Long-press on a word in an example sentence: open its entry (swipe back returns here), or
+    /// show a brief toast when the dictionary has no such word.
+    private func lookUpExampleWord(_ word: String, anchor: CGRect) {
+        let preferredDict = model.dictTab
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        Task {
+            let exact = try? await DictionaryDatabase.shared.resolveExampleWord(word, preferring: preferredDict)
+            // Suggestions: nearby headwords by edit distance, never the exact match itself.
+            let similarRowids = await SimilarHeadwords.shared.find(
+                fold(word), maxDistance: 2, limit: 3, excluding: exact.map { [$0.rowid] } ?? []
+            )
+            let similar = ((try? await DictionaryDatabase.shared.articles(rowids: similarRowids)) ?? [])
+                .sorted { a, b in
+                    (similarRowids.firstIndex(of: a.rowid) ?? 0) < (similarRowids.firstIndex(of: b.rowid) ?? 0)
+                }
+            if exact == nil && similar.isEmpty {
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            }
+            withAnimation(.spring(duration: 0.28, bounce: 0.15)) {
+                wordPopup = WordPopup(word: word, anchor: anchor, exact: exact, similar: similar)
+            }
+        }
+    }
+
+    private func dismissWordPopup() {
+        withAnimation(.easeOut(duration: 0.15)) { wordPopup = nil }
+    }
+
+    private func openFromWordPopup(_ article: ArticleSummary) {
+        // Keep the typed form only for the exact match, so the inflection table highlights it.
+        let searchedForm = (article.rowid == wordPopup?.exact?.rowid) ? wordPopup?.word : nil
+        wordPopup = nil
+        open(.entry(rowid: article.rowid, searchedForm: searchedForm))
     }
 
     // MARK: - Report error
