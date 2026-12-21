@@ -66,8 +66,10 @@ struct EntryColumn: View {
                 } content: {
                     ForEach(entry.idioms) { idiom in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(idiom.expr).italic().fontWeight(.semibold)
-                                .font(.system(size: 17 * textScale))
+                            WordFlowText(
+                                text: idiom.expr, fontSize: 17 * textScale, weight: .semibold,
+                                onLongPressWord: onLookupWord
+                            ) { EmptyView() }
                             ForEach(idiom.senses) { sense in
                                 SenseRowView(
                                     sense: sense,

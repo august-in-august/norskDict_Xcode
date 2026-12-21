@@ -382,8 +382,10 @@ table's "Singular"/"Plural" header had a visible white gap in the grey band (sho
 - **Design notes**: row selection is tap-based, not "slide finger onto a row and release" —
   that would need a drag that continues after the long-press, which risks the scroll conflict
   again. Not done unless asked for. EN/中文 translation lines are intentionally not searchable.
-- **Not done yet**: fixed-expression (idiom) headings are still plain text — planned as a
-  separate step. Each word is its own VoiceOver element now (sentences read word by word).
+- **Fixed-expression headings** (`EntryColumn`, idiom `expr`) now use the same `WordFlowText`
+  (new optional `weight` param keeps them semibold italic), so they're long-pressable too. Their
+  sense lines were already covered via `SenseRowView`.
+- **Known tradeoff**: each word is its own VoiceOver element now (sentences read word by word).
 - **Verification**: builds clean; user tested on iPhone (incl. iPhone mini) with no visible
   scroll stutter; iPad testing pending. If heavy entries ("ha", "gå", "ta") ever stutter, the
   planned fallback is `LazyVStack` for the entry body, then a `UITextView` wrapper.

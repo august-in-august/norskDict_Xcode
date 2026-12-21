@@ -19,16 +19,18 @@ struct WordFlowText<Trailing: View>: View {
     private let words: [Word]
     private let fontSize: CGFloat
     private let isItalic: Bool
+    private let weight: Font.Weight
     private let onLongPressWord: (String, CGRect) -> Void
     private let trailing: Trailing
 
     init(
-        text: String, fontSize: CGFloat, isItalic: Bool = true,
+        text: String, fontSize: CGFloat, isItalic: Bool = true, weight: Font.Weight = .regular,
         onLongPressWord: @escaping (String, CGRect) -> Void,
         @ViewBuilder trailing: () -> Trailing
     ) {
         self.fontSize = fontSize
         self.isItalic = isItalic
+        self.weight = weight
         self.onLongPressWord = onLongPressWord
         self.trailing = trailing()
         self.words = text.split(whereSeparator: \.isWhitespace).enumerated().map { index, piece in
@@ -41,7 +43,7 @@ struct WordFlowText<Trailing: View>: View {
     var body: some View {
         WordFlowLayout(horizontalSpacing: fontSize * 0.28, verticalSpacing: 2) {
             ForEach(words) { word in
-                WordView(display: word.display, fontSize: fontSize, isItalic: isItalic) { frame in
+                WordView(display: word.display, fontSize: fontSize, isItalic: isItalic, weight: weight) { frame in
                     if let lookup = word.lookup { onLongPressWord(lookup, frame) }
                 }
             }
@@ -55,6 +57,7 @@ private struct WordView: View {
     var display: String
     var fontSize: CGFloat
     var isItalic: Bool
+    var weight: Font.Weight
     var onLongPress: (CGRect) -> Void
 
     @Environment(\.appTheme) private var theme
@@ -63,7 +66,7 @@ private struct WordView: View {
     var body: some View {
         Text(display)
             .italic(isItalic)
-            .font(.system(size: fontSize))
+            .font(.system(size: fontSize, weight: weight))
             .foregroundStyle(isPressed ? theme.tint : theme.ink)
             .contentShape(Rectangle())
             // The frame is read from the proxy only when the press fires, so there's no
